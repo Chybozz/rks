@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>Risk Analyst Broker | Claims, with clarity</title>
+    <meta name="application-name" content="Risk Analyst Broker">
+    <link rel="stylesheet" href="/assets/rka.css">
+</head>
+
+<body>
+    <aside>
+        <div class="brand" aria-label="Risk Analyst Broker"><i>RA</i><span>Risk Analyst<br><small>Broker</small></span></div>
+        <div class="tag">CLAIMS, WITH CLARITY</div>
+        <div class="label">WORKSPACE</div>
+        <nav><button data-view="Overview" aria-label="Overview" class="active"><i>▦</i><span>Overview</span></button><button
+                data-view="Claims" aria-label="Claims"><i>▤</i><span>All claims</span></button><button
+                data-view="Documents" aria-label="Documents"><i>▱</i><span>Documents</span></button><button
+                data-view="Messages" aria-label="Messages"><i>☏</i><span>Messages</span></button><button
+                data-view="Insurers" aria-label="Insurers"><i>♧</i><span>Insurance partners</span></button><button
+                data-view="Reports" aria-label="Reports"><i>▥</i><span>Reports & audit</span></button><button
+                data-view="Settings" aria-label="Settings"><i>⚙</i><span>Settings</span></button><button
+                data-view="Administration" aria-label="Administration" id="admin-nav" hidden><i>＋</i><span>Administration</span></button></nav>
+        <div class="sidebottom">
+            <div class="help">
+                <h3>A little clarity goes a long way.</h3>
+                <p>Everything you need for a smoother claims journey.</p><button onclick="help()">Explore the
+                    demo</button>
+            </div>
+            <div class="profile">
+                <div class="avatar" id="avatar"></div>
+                <div><strong id="person"></strong><small id="personRole"></small></div>
+            </div>
+        </div>
+    </aside>
+    <main>
+        <header>
+            <div class="crumb">Workspace &nbsp; / &nbsp; <b id="crumb">Overview</b></div>
+            <div class="top"><span class="portal-label" id="portal-label"></span><button class="secondary" id="theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false" onclick="toggleTheme()">Dark mode</button><button class="secondary" id="notification-button" onclick="openNotifications()">Notifications</button><button class="secondary" onclick="logout()">Sign out</button></div>
+        </header>
+        <div class="content">
+            <div class="heading">
+                <div>
+                    <h1 id="title">A clearer view of your claims.</h1>
+                    <p id="subtitle" role="status">Loading workspace…</p>
+                </div><button class="primary" id="new-claim" hidden onclick="newClaim()">＋ &nbsp; New claim</button>
+            </div>
+            <div id="app"></div>
+            <footer><span>© 2026 Risk Analyst Broker. Every claim, handled with care.</span><span>◈ &nbsp; Claims workspace</span></footer>
+        </div>
+    </main>
+    <div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+        <section class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Claim workspace"></section>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+    <script src="/assets/rka.js"></script>
+    <script src="/assets/frontend.js"></script>
+</body>
+
+</html>

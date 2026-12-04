@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "backend/app.py": {
+      "includeFiles": "frontend/**"
+    }
+  },
+  "crons": [
+    {
+      "path": "/internal/cron/deadline-reminders",
+      "schedule": "0 8 * * 1-5"
+    }
+  ]
+}

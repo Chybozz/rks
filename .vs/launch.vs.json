@@ -1,0 +1,23 @@
+﻿{
+    "version":  "0.2.1",
+    "defaults":  {
+
+                 },
+    "configurations":  [
+                           {
+                               "workingDirectory":  ".",
+                               "interpreter":  "C:\\Users\\MSII\\AppData\\Local\\Temp\\rka-python-c2ab72833257470a8401b9fabe467bb3\\python.exe",
+                               "projectTarget":  "",
+                               "type":  "python",
+                               "nativeDebug":  false,
+                               "webBrowserUrl":  "http://127.0.0.1:8000/",
+                               "project":  "backend\\app.py",
+                               "scriptArguments":  "",
+                               "name":  "Risk Analyst Broker",
+                               "env":  {
+                                           "RKA_INSECURE_HTTP":  "1"
+                                       },
+                               "interpreterArguments":  "-B"
+                           }
+                       ]
+}

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="theme-color" content="#f5f6f2">
+	<title>Harbor Claims | Risk intelligence</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+	<style>
+		:root {
+			--ink: #17241f;
+			--muted: #78827d;
+			--line: #e8ebe6;
+			--paper: #fff;
+			--canvas: #f5f6f2;
+			--forest: #153c33;
+			--forest-2: #1c5144;
+			--mint: #dcefe5;
+			--lime: #c8ef75;
+			--amber: #f0b968;
+			--red: #d87f69;
+			--blue: #7394c0;
+			--shadow: 0 12px 32px rgba(30, 50, 39, .055), 0 2px 6px rgba(30, 50, 39, .035);
+			--round: 12px;
+		}
+		* { box-sizing: border-box; }
+		body { margin: 0; background: var(--canvas); color: var(--ink); font-family: 'DM Sans', sans-serif; font-size: 13px; -webkit-font-smoothing: antialiased; }
+		button, input, textarea, select { font: inherit; }
+		button { cursor: pointer; }
+		.app-shell { display: grid; grid-template-columns: 226px minmax(0, 1fr); min-height: 100vh; max-width: 1800px; margin: 0 auto; }
+		.sidebar { background: var(--forest); color: #fff; padding: 26px 15px 18px; display: flex; flex-direction: column; min-height: 100vh; position: sticky; top: 0; height: 100vh; }
+		.brand { display: flex; align-items: center; gap: 10px; padding: 0 10px; margin-bottom: 34px; }
+		.brand-mark { width: 31px; height: 31px; display: grid; place-items: center; background: var(--lime); color: var(--forest); border-radius: 9px; }
+		.brand-name { font: 800 17px 'Manrope', sans-serif; letter-spacing: -.5px; }
+		.brand-name span { display: block; color: #a7bbb0; font: 500 9px 'DM Sans', sans-serif; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 1px; }
+		.workspace-label { padding: 0 11px; margin: 0 0 10px; color: #99b1a4; font-size: 9px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; }
+		.nav { display: grid; gap: 4px; }
+		.nav-btn { display: flex; align-items: center; gap: 12px; min-height: 41px; padding: 0 11px; border: 0; border-radius: 8px; color: #c0cec5; background: transparent; text-align: left; transition: .18s ease; }
+		.nav-btn:hover { background: rgba(255,255,255,.07); color: white; }
+		.nav-btn.active { color: white; background: rgba(255,255,255,.12); box-shadow: inset 2px 0 var(--lime); }
+		.nav-btn .nav-count { margin-left: auto; font-size: 10px; color: #b7c8be; }
+		.side-spacer { flex: 1; min-height: 30px; }
+		.assist-card { margin: 0 4px 17px; padding: 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; background: rgba(255,255,255,.055); }
+		.assist-card strong { display: flex; align-items: center; gap: 7px; font-size: 11px; }
+		.assist-card p { margin: 8px 0 0; color: #b4c6bc; font-size: 10px; line-height: 1.6; }
+		.side-user { display: flex; align-items: center; gap: 10px; padding: 13px 9px 0; border-top: 1px solid rgba(255,255,255,.13); }
+		.avatar { width: 32px; height: 32px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; color: #194032; background: #d8e9de; font-weight: 700; font-size: 11px; }
+		.side-user strong { display: block; font-size: 11px; }
+		.side-user small { display: block; margin-top: 3px; color: #a9bbb0; font-size: 9px; }
+		.main { min-width: 0; }
+		.topbar { height: 72px; padding: 0 34px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 18px; background: rgba(255,255,255,.78); backdrop-filter: blur(18px); position: sticky; top: 0; z-index: 5; }
+		.crumb { color: #7b8680; font-size: 11px; }
+		.crumb strong { color: var(--ink); font-weight: 600; }
+		.top-actions { display: flex; align-items: center; gap: 12px; }
+		.search-wrap { position: relative; width: min(292px, 30vw); }
+		.search-wrap svg { position: absolute; top: 11px; left: 12px; color: #87918a; }
+		.search { height: 37px; width: 100%; padding: 0 36px; border: 1px solid #e5e9e3; border-radius: 8px; outline: none; background: #fafbf9; color: var(--ink); font-size: 11px; transition: .2s; }
+		.search:focus { border-color: #9db8a8; background: white; box-shadow: 0 0 0 3px rgba(96,143,115,.1); }
+		.search::placeholder { color: #a3aaa5; }
+		.icon-btn { width: 36px; height: 36px; border: 1px solid #e7eae5; border-radius: 8px; display: grid; place-items: center; background: white; color: #68756e; position: relative; }
+		.icon-btn:hover { color: var(--forest); background: #f4f8f4; }
+		.notify-dot { width: 6px; height: 6px; border-radius: 50%; position: absolute; right: 7px; top: 7px; background: #df896c; border: 1px solid white; }
+		.role-switch { display: flex; align-items: center; gap: 3px; padding: 3px; background: #eff2ed; border: 1px solid #e7eae4; border-radius: 9px; }
+		.role-btn { border: 0; padding: 7px 10px; color: #737e77; background: transparent; border-radius: 6px; font-size: 10px; white-space: nowrap; }
+		.role-btn.active { color: var(--forest); background: white; box-shadow: 0 1px 3px #183d3017; font-weight: 700; }
+		.page { padding: 29px 34px 40px; max-width: 1550px; margin: auto; }
+		.page-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 23px; animation: rise .35s ease both; }
+		.eyebrow { color: #8a948e; text-transform: uppercase; letter-spacing: 1.2px; font-size: 9px; font-weight: 700; }
+		h1 { font: 700 25px 'Manrope', sans-serif; letter-spacing: -.7px; margin: 7px 0 5px; }
+		.subheading { color: var(--muted); font-size: 11px; margin: 0; }
+		.heading-right { display: flex; align-items: center; gap: 10px; }
+		.date-pill { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.72); color: #6f7a73; padding: 9px 11px; font-size: 10px; }
+		.primary-btn, .secondary-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 13px; border: 1px solid transparent; border-radius: 8px; background: var(--forest); color: white; font-size: 10px; font-weight: 700; transition: .18s ease; }
+		.primary-btn:hover { background: var(--forest-2); transform: translateY(-1px); box-shadow: 0 5px 12px #153c3322; }
+		.primary-btn:disabled { opacity: .48; cursor: not-allowed; transform: none; box-shadow: none; }
+		.secondary-btn { border-color: var(--line); color: #55635b; background: white; }
+		.secondary-btn:hover { border-color: #b8c8bc; color: var(--forest); }
+		.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 19px; animation: rise .42s .04s ease both; }
+		.stat-card { min-height: 104px; padding: 16px 17px; border: 1px solid #e8ebe6; border-radius: var(--round); background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(250,251,248,.85)); box-shadow: var(--shadow); position: relative; overflow: hidden; }
+		.stat-card:after { content: ''; position: absolute; width: 78px; height: 78px; right: -24px; top: -25px; border: 1px solid #edf1eb; border-radius: 50%; box-shadow: 0 0 0 10px #f6f8f430, 0 0 0 21px #f6f8f420; }
+		.stat-label { display: flex; align-items: center; gap: 7px; color: #758078; font-size: 10px; }
+		.stat-value { display: flex; align-items: baseline; gap: 9px; margin-top: 13px; font: 700 24px 'Manrope', sans-serif; letter-spacing: -.7px; }
+		.stat-delta { color: #518a68; font: 600 9px 'DM Sans', sans-serif; letter-spacing: 0; }
+		.stat-note { margin-top: 3px; color: #99a19b; font-size: 9px; }
+		.work-grid { display: grid; grid-template-columns: minmax(270px, .87fr) minmax(440px, 1.65fr); align-items: start; gap: 15px; animation: rise .5s .08s ease both; }
+		.panel { border: 1px solid #e7eae5; border-radius: var(--round); background: rgba(255,255,255,.92); box-shadow: var(--shadow); overflow: hidden; }
+		.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 57px; padding: 13px 17px; border-bottom: 1px solid #edf0ec; }
+		.panel-title { font: 700 12px 'Manrope', sans-serif; }
+		.panel-caption { color: #929b95; font-size: 9px; margin-top: 3px; }
+		.plain-action { display: inline-flex; align-items: center; gap: 5px; border: 0; padding: 5px 0 5px 5px; background: transparent; color: #527a63; font-size: 9px; font-weight: 700; }
+		.filter-row { display: flex; gap: 5px; overflow-x: auto; padding: 11px 14px 9px; border-bottom: 1px solid #f0f2ef; scrollbar-width: none; }
+		.filter-chip { white-space: nowrap; border: 1px solid transparent; background: transparent; color: #89938c; border-radius: 6px; padding: 6px 8px; font-size: 9px; }
+		.filter-chip.active { color: var(--forest); background: #eef5ef; border-color: #e2ece3; font-weight: 700; }
+		.claim-list { padding: 4px 8px 8px; }
+		.claim-row { width: 100%; display: grid; grid-template-columns: 35px minmax(0,1fr) auto; gap: 9px; align-items: center; padding: 11px 8px; text-align: left; border: 1px solid transparent; border-bottom-color: #f0f2ef; border-radius: 8px; background: transparent; color: inherit; transition: .16s; }
+		.claim-row:last-child { border-bottom-color: transparent; }
+		.claim-row:hover { background: #f8faf7; }
+		.claim-row.active { border-color: #dce8dd; background: #f2f7f2; }
+		.claim-avatar { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: #eaf1ea; color: #526e5a; font-size: 10px; font-weight: 700; }
+		.claim-row:nth-child(3n) .claim-avatar { background: #f7efe0; color: #997742; }
+		.claim-row:nth-child(3n + 2) .claim-avatar { background: #eaf0f6; color: #587894; }
+		.claim-info { min-width: 0; }
+		.claim-info strong { display: block; overflow: hidden; color: #34423a; font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+		.claim-info small { display: block; margin-top: 4px; color: #929b95; font-size: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.claim-trailing { display: grid; justify-items: end; gap: 5px; }
+		.claim-amount { color: #46564c; font-size: 9px; font-weight: 700; }
+		.status { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; border-radius: 20px; padding: 4px 7px; font-size: 8px; font-weight: 700; background: #f0f2ef; color: #728078; }
+		.status:before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+		.status.review { color: #9d7135; background: #fbf3e5; }
+		.status.waiting { color: #647d9a; background: #edf2f8; }
+		.status.action { color: #aa6652; background: #fbefeb; }
+		.status.complete { color: #4e8060; background: #eaf4ec; }
+		.detail-panel { min-width: 0; }
+		.detail-head { padding: 16px 18px 13px; }
+		.detail-topline { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+		.client-title { display: flex; align-items: center; gap: 10px; }
+		.client-title .claim-avatar { width: 39px; height: 39px; border-radius: 11px; font-size: 11px; }
+		.client-title h2 { font: 700 14px 'Manrope', sans-serif; margin: 0; letter-spacing: -.2px; }
+		.client-title p { margin: 4px 0 0; color: #929b95; font-size: 9px; }
+		.case-actions { display: flex; align-items: center; gap: 6px; }
+		.case-meta { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 16px; padding-top: 12px; border-top: 1px solid #eff1ee; }
+		.meta-item { display: grid; gap: 4px; }
+		.meta-label { color: #9aa39d; font-size: 8px; text-transform: uppercase; letter-spacing: .8px; font-weight: 700; }
+		.meta-value { color: #46544b; font-size: 9px; font-weight: 600; }
+		.ai-strip { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 16px 12px; padding: 10px 12px; border: 1px solid #e1ece1; border-radius: 8px; background: linear-gradient(100deg,#f0f7ef,#f8faf3); }
+		.ai-copy { display: flex; align-items: center; gap: 9px; min-width: 0; }
+		.ai-mark { width: 27px; height: 27px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 8px; color: #436e4f; background: #e0efde; }
+		.ai-copy strong { display: block; color: #45634b; font-size: 9px; }
+		.ai-copy small { display: block; margin-top: 3px; color: #879589; font-size: 8px; }
+		.ai-score { flex: 0 0 auto; color: #4e7a57; font: 700 10px 'Manrope', sans-serif; }
+		.tabs { display: flex; gap: 19px; padding: 0 18px; border-bottom: 1px solid #edf0ec; }
+		.tab { height: 35px; border: 0; border-bottom: 2px solid transparent; padding: 0 1px; color: #8b948e; background: transparent; font-size: 9px; }
+		.tab.active { color: var(--forest); border-bottom-color: #548367; font-weight: 700; }
+		.detail-content { padding: 15px 18px 17px; }
+		.content-columns { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; }
+		.section-label { color: #929c95; font-size: 8px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; margin-bottom: 10px; }
+		.timeline { position: relative; display: grid; gap: 0; }
+		.timeline:before { content: ''; position: absolute; left: 7px; top: 8px; bottom: 11px; width: 1px; background: #e5eae4; }
+		.timeline-item { position: relative; display: grid; grid-template-columns: 15px minmax(0,1fr) auto; gap: 8px; align-items: start; min-height: 35px; }
+		.timeline-dot { z-index: 1; width: 15px; height: 15px; border: 3px solid white; border-radius: 50%; background: #dce4dc; box-shadow: 0 0 0 1px #e0e7e0; }
+		.timeline-item.done .timeline-dot { background: #5e9670; box-shadow: 0 0 0 1px #b5d3bc; }
+		.timeline-item.current .timeline-dot { background: var(--lime); box-shadow: 0 0 0 1px #acd66c; }
+		.timeline-text strong { display: block; margin-top: 1px; color: #526057; font-size: 9px; font-weight: 600; }
+		.timeline-item.pending .timeline-text strong { color: #a1a8a2; font-weight: 500; }
+		.timeline-text small { display: block; margin-top: 3px; color: #a0a8a2; font-size: 8px; }
+		.timeline-date { color: #a0a8a2; font-size: 8px; white-space: nowrap; padding-top: 2px; }
+		.doc-list { display: grid; gap: 7px; }
+		.doc-row { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid #edf0ec; border-radius: 7px; background: #fcfdfb; }
+		.doc-icon { width: 27px; height: 29px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 6px; background: #eff3ef; color: #718477; }
+		.doc-row strong { display: block; overflow: hidden; color: #59665d; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+		.doc-row small { display: block; margin-top: 3px; color: #9ba39d; font-size: 8px; }
+		.doc-check { margin-left: auto; color: #60906c; }
+		.photo-thumb { height: 78px; margin-top: 7px; position: relative; border-radius: 7px; overflow: hidden; background: linear-gradient(135deg,#d9e3d9,#b6c8bc 48%,#778e7f); }
+		.photo-thumb img { width: 100%; height: 100%; object-fit: cover; opacity: .85; }
+		.photo-caption { position: absolute; inset: auto 0 0; padding: 13px 8px 7px; color: white; font-size: 8px; font-weight: 600; background: linear-gradient(transparent,rgba(18,34,25,.62)); }
+		.detail-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-top: 1px solid #edf0ec; background: #fbfcfa; }
+		.footer-note { color: #919b94; font-size: 8px; }
+		.footer-buttons { display: flex; gap: 7px; }
+		.empty-state { padding: 30px 12px; text-align: center; color: #97a099; font-size: 10px; }
+		.activity-list { display: grid; gap: 13px; }
+		.activity-item { display: flex; gap: 9px; align-items: flex-start; }
+		.activity-bullet { width: 7px; height: 7px; margin-top: 4px; border-radius: 50%; background: #80a58a; }
+		.activity-item p { margin: 0; color: #5d6b61; font-size: 9px; line-height: 1.6; }
+		.activity-item small { color: #9aa39d; }
+		.audit-banner { display: flex; gap: 10px; padding: 12px; border-radius: 8px; background: #f1f5f0; color: #55725c; font-size: 9px; line-height: 1.55; }
+		.modal-backdrop { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(17,34,26,.42); backdrop-filter: blur(4px); }
+		.modal-backdrop.open { display: flex; animation: fade .16s ease both; }
+		.modal { width: min(440px, 100%); border: 1px solid #e7ebe5; border-radius: 13px; background: white; box-shadow: 0 24px 80px #10281d35; overflow: hidden; animation: rise .2s ease both; }
+		.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid #edf0ec; }
+		.modal-head h3 { margin: 0; font: 700 14px 'Manrope',sans-serif; }
+		.modal-body { display: grid; gap: 13px; padding: 17px 18px; }
+		.field { display: grid; gap: 6px; }
+		.field label { color: #657269; font-size: 9px; font-weight: 700; }
+		.field input, .field textarea, .field select { width: 100%; min-height: 37px; padding: 9px 10px; border: 1px solid #e3e8e2; border-radius: 7px; color: var(--ink); background: #fcfdfb; outline: none; font-size: 10px; }
+		.field textarea { min-height: 90px; resize: vertical; line-height: 1.55; }
+		.field input:focus, .field textarea:focus, .field select:focus { border-color: #93b19a; box-shadow: 0 0 0 3px #6c98771b; }
+		.modal-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid #edf0ec; background: #fbfcfa; }
+		.toast { position: fixed; z-index: 30; right: 24px; bottom: 22px; display: flex; align-items: center; gap: 9px; max-width: min(390px, calc(100vw - 32px)); padding: 12px 15px; border: 1px solid #dfe8df; border-radius: 9px; color: #385742; background: #fff; box-shadow: 0 10px 30px #173a2922; font-size: 10px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .22s; }
+		.toast.show { opacity: 1; transform: translateY(0); }
+		.mobile-brand { display: none; }
+		@keyframes rise { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+		@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+		@media (max-width: 1080px) {
+			.app-shell { grid-template-columns: 190px minmax(0,1fr); }
+			.sidebar { padding-left: 11px; padding-right: 11px; }
+			.page { padding: 24px 21px 34px; }
+			.topbar { padding: 0 21px; }
+			.work-grid { grid-template-columns: minmax(245px,.8fr) minmax(390px,1.3fr); gap: 11px; }
+			.case-meta { gap: 12px; }
+		}
+		@media (max-width: 820px) {
+			.app-shell { display: block; padding-bottom: 64px; }
+			.sidebar { display: none; }
+			.topbar { height: auto; min-height: 62px; padding: 10px 16px; gap: 10px; flex-wrap: wrap; }
+			.crumb { display: none; }
+			.mobile-brand { display: flex; align-items: center; gap: 8px; font: 800 14px 'Manrope',sans-serif; margin-right: auto; }
+			.mobile-brand .brand-mark { width: 27px; height: 27px; }
+			.top-actions { gap: 7px; }
+			.role-switch { order: 2; width: 100%; justify-content: stretch; }
+			.role-btn { flex: 1; }
+			.search-wrap { width: min(250px, 42vw); }
+			.page { padding: 23px 15px; }
+			.work-grid { grid-template-columns: 1fr; }
+			.claim-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2px 6px; }
+			.claim-row { border-bottom: 0; }
+			.stats { gap: 8px; }
+			.stat-card { padding: 13px; }
+			.stat-value { font-size: 21px; }
+			.mobile-nav { position: fixed; z-index: 8; bottom: 0; inset-inline: 0; display: flex; justify-content: space-around; padding: 7px 8px max(7px,env(safe-area-inset-bottom)); border-top: 1px solid #e5eae4; background: rgba(255,255,255,.94); backdrop-filter: blur(16px); }
+			.mobile-nav button { display: grid; justify-items: center; gap: 3px; border: 0; color: #819087; background: transparent; font-size: 8px; padding: 3px 12px; }
+			.mobile-nav button.active { color: var(--forest); font-weight: 700; }
+			.mobile-nav svg { width: 17px; height: 17px; }
+		}
+		@media (min-width: 821px) { .mobile-nav { display: none; } }
+		@media (max-width: 540px) {
+			.topbar { padding: 9px 12px; }
+			.top-actions { width: 100%; }
+			.search-wrap { flex: 1; width: auto; }
+			.page { padding: 19px 11px 25px; }
+			.page-heading { align-items: flex-start; flex-direction: column; margin-bottom: 17px; }
+			h1 { font-size: 22px; }
+			.heading-right { width: 100%; justify-content: space-between; }
+			.date-pill { padding: 8px; }
+			.stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+			.stat-card { min-height: 94px; }
+			.stat-value { margin-top: 10px; }
+			.claim-list { grid-template-columns: 1fr; }
+			.claim-row { padding: 10px 8px; }
+			.detail-head { padding: 13px 12px 11px; }
+			.detail-topline { align-items: flex-start; }
+			.case-actions .secondary-btn { width: 33px; min-width: 33px; padding: 0; font-size: 0; }
+			.case-actions .secondary-btn svg { flex: 0 0 auto; }
+			.case-meta { gap: 11px 17px; }
+			.ai-strip { margin-inline: 10px; }
+			.tabs { padding: 0 12px; gap: 15px; }
+			.detail-content { padding: 13px 12px; }
+			.content-columns { grid-template-columns: 1fr; gap: 15px; }
+			.detail-footer { padding: 11px 12px; align-items: flex-start; flex-direction: column; }
+			.footer-buttons { width: 100%; }
+			.footer-buttons button { flex: 1; }
+			.date-pill span { display: none; }
+		}
+	</style>
+</head>
+<body>
+	<div class="app-shell">
+		<aside class="sidebar">
+			<div class="brand"><div class="brand-mark" id="brandIcon"></div><div class="brand-name">harbor<span>claims intelligence</span></div></div>
+			<p class="workspace-label">Workspace</p>
+			<nav class="nav" aria-label="Main navigation">
+				<button class="nav-btn active" data-view="claims"><span data-icon="grid"></span>Claims desk <span class="nav-count" id="navCount">12</span></button>
+				<button class="nav-btn" data-view="tasks"><span data-icon="check"></span>My tasks <span class="nav-count">4</span></button>
+				<button class="nav-btn" data-view="audit"><span data-icon="archive"></span>Audit archive</button>
+				<button class="nav-btn" data-view="contacts"><span data-icon="users"></span>Contacts</button>
+			</nav>
+			<div class="side-spacer"></div>
+			<div class="assist-card"><strong><span data-icon="spark"></span>Risk intelligence</strong><p>AI-assisted document checks are active. Every suggested change stays reviewable.</p></div>
+			<div class="side-user"><div class="avatar">JM</div><div><strong id="sideUser">Jordan Miles</strong><small id="sideRole">Claims broker</small></div><span data-icon="more" style="margin-left:auto;color:#afc0b5"></span></div>
+		</aside>
+		<main class="main">
+			<header class="topbar">
+				<div class="crumb">Workspace <span style="color:#c3cbc5">/</span> <strong id="crumbTitle">Claims desk</strong></div>
+				<div class="mobile-brand"><div class="brand-mark" id="mobileBrandIcon"></div>harbor</div>
+				<div class="top-actions">
+					<label class="search-wrap"><span data-icon="search"></span><input id="searchInput" class="search" type="search" placeholder="Search name, insurer, claim ID..." aria-label="Search claims"></label>
+					<button class="icon-btn" id="notifications" aria-label="Notifications"><span data-icon="bell"></span><i class="notify-dot"></i></button>
+					<div class="role-switch" role="group" aria-label="Choose portal">
+						<button class="role-btn active" data-role="admin">Admin portal</button>
+						<button class="role-btn" data-role="client">Client portal</button>
+						<button class="role-btn" data-role="insurer">Insurer portal</button>
+					</div>
+				</div>
+			</header>
+			<section class="page">
+				<div class="page-heading">
+					<div><div class="eyebrow" id="eyebrow">Wednesday, November 19</div><h1 id="pageTitle">Good morning, Jordan</h1><p class="subheading" id="pageSubtitle">Here is the latest across your claims portfolio.</p></div>
+					<div class="heading-right"><div class="date-pill"><span data-icon="calendar"></span><span>Nov 19, 2026</span></div><button class="primary-btn" id="newClaim"><span data-icon="plus"></span><span id="newClaimText">New claim</span></button></div>
+				</div>
+				<div class="stats" id="stats"></div>
+				<div class="work-grid">
+					<section class="panel" aria-label="Claim list">
+						<div class="panel-head"><div><div class="panel-title" id="listTitle">Open claims</div><div class="panel-caption" id="listCaption">12 cases across all partners</div></div><button class="plain-action" id="viewAll">View all <span data-icon="arrow"></span></button></div>
+						<div class="filter-row" id="filterRow"></div>
+						<div class="claim-list" id="claimList"></div>
+					</section>
+					<section class="panel detail-panel" id="detailPanel" aria-label="Claim details"></section>
+				</div>
+			</section>
+		</main>
+	</div>
+	<nav class="mobile-nav" aria-label="Mobile navigation">
+		<button class="active" data-view="claims"><span data-icon="grid"></span>Claims</button>
+		<button data-view="tasks"><span data-icon="check"></span>Tasks</button>
+		<button data-view="audit"><span data-icon="archive"></span>Archive</button>
+		<button data-view="contacts"><span data-icon="users"></span>Contacts</button>
+	</nav>
+	<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><form class="modal" id="modalForm"><div class="modal-head"><h3 id="modalTitle">Send a message</h3><button class="icon-btn" type="button" id="closeModal" aria-label="Close dialog"><span data-icon="close"></span></button></div><div class="modal-body" id="modalBody"></div><div class="modal-footer"><button class="secondary-btn" type="button" id="cancelModal">Cancel</button><button class="primary-btn" type="submit" id="submitModal">Send</button></div></form></div>
+	<div class="toast" id="toast"><span data-icon="check"></span><span id="toastMessage"></span></div>
+	<script>
+		const icons = {
+			grid: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+			check: '<svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+			archive: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M10 12h4"/></svg>',
+			users: '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6m3-3h-6"/></svg>',
+			spark: '<svg viewBox="0 0 24 24"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/><path d="m19 14 1.1 2.9L23 18l-2.9 1.1L19 22l-1.1-2.9L15 18l2.9-1.1L19 14Z"/></svg>',
+			more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>',
+			search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
+			bell: '<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>',
+			calendar: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>',
+			plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+			arrow: '<svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>',
+			close: '<svg viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></svg>',
+			file: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>',
+			image: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>',
+			message: '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>',
+			upload: '<svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>',
+			shield: '<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>',
+			clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+			download: '<svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
+			moreVertical: '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>'
+		};
+		document.querySelectorAll('[data-icon]').forEach(node => { node.innerHTML = icons[node.dataset.icon] || ''; });
+		document.getElementById('brandIcon').innerHTML = icons.shield;
+		document.getElementById('mobileBrandIcon').innerHTML = icons.shield;
+		document.querySelectorAll('svg').forEach(svg => { svg.setAttribute('width', '16'); svg.setAttribute('height', '16'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '1.7'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('aria-hidden', 'true'); });
+
+		const claims = [
+			{ id:'CLM-2026-0842', name:'Amara Okafor', initials:'AO', type:'Residential fire', insurer:'Northstar Assurance', amount:48200, status:'AI review', tone:'review', stage:3, policy:'POL-884-2910', policyStatus:'Active', date:'Nov 14, 2026', handler:'Jordan Miles', location:'Lekki Phase 1, Lagos', docs:['Claim report.pdf','Policy schedule.pdf','Property photos (4)'], events:['Claim reported','Policy verified','Documents received','AI review in progress'], activity:['AI matched 4 property photos to the reported fire damage.','Claim report wording checked against policy clauses.','Policy status confirmed active with Northstar Assurance.'] },
+			{ id:'CLM-2026-0837', name:'David Chen', initials:'DC', type:'Water damage', insurer:'Meridian Mutual', amount:12750, status:'With insurer', tone:'waiting', stage:4, policy:'POL-221-7931', policyStatus:'Active', date:'Nov 12, 2026', handler:'Jordan Miles', location:'Victoria Island, Lagos', docs:['Claim report.pdf','Repair estimate.pdf','Site photos (6)'], events:['Claim reported','Policy verified','Documents received','AI review complete','Sent to insurer'], activity:['Submission delivered to Meridian Mutual claims desk.','Adjuster requested a plumbing assessment.','Client notified of the additional requirement.'] },
+			{ id:'CLM-2026-0829', name:'Chioma Eze', initials:'CE', type:'Theft & burglary', insurer:'Crestline Insurance', amount:8900, status:'Client action', tone:'action', stage:5, policy:'POL-610-4820', policyStatus:'Active', date:'Nov 10, 2026', handler:'Jordan Miles', location:'Ikeja GRA, Lagos', docs:['Claim report.pdf','Police report.pdf','Inventory.pdf'], events:['Claim reported','Policy verified','Documents received','AI review complete','Sent to insurer','Settlement offer sent'], activity:['Settlement offer shared with client for review.','Crestline Insurance issued an offer on Nov 18.','Awaiting client response.'] },
+			{ id:'CLM-2026-0814', name:'Tunde Bakare', initials:'TB', type:'Storm damage', insurer:'Northstar Assurance', amount:31500, status:'Completed', tone:'complete', stage:8, policy:'POL-106-5283', policyStatus:'Active', date:'Nov 04, 2026', handler:'Jordan Miles', location:'Ikoyi, Lagos', docs:['Claim report.pdf','Executed DV.pdf','Evidence of payment.pdf'], events:['Claim reported','Policy verified','Documents received','AI review complete','Sent to insurer','Offer agreed','DV executed','Payment confirmed'], activity:['Client confirmed funds received on Nov 17.','Evidence of payment received from Northstar Assurance.','Executed discharge voucher filed to audit archive.'] },
+			{ id:'CLM-2026-0808', name:'Nneka Williams', initials:'NW', type:'Vehicle impact', insurer:'Meridian Mutual', amount:18300, status:'Awaiting documents', tone:'action', stage:2, policy:'POL-903-1742', policyStatus:'Active', date:'Nov 02, 2026', handler:'Jordan Miles', location:'Yaba, Lagos', docs:['Claim report.pdf'], events:['Claim reported','Policy verified','Documents requested'], activity:['Document request sent with a sympathy message.','Awaiting property photos and a repair estimate.'] }
+		];
+		const steps = ['Reported','Policy verified','Documents','AI review','Insurer review','Offer agreed','DV signed','Payment'];
+		const roles = {
+			admin: { name:'Jordan Miles', title:'Claims broker', greeting:'Good morning, Jordan', subtitle:'Here is the latest across your claims portfolio.', action:'Continue review', newLabel:'New claim' },
+			client: { name:'Amara Okafor', title:'Policyholder', greeting:'Good morning, Amara', subtitle:'Your home, your cover, and every claim update in one place.', action:'View my claim', newLabel:'Report a claim' },
+			insurer: { name:'Sofia Adeyemi', title:'Northstar · Claims', greeting:'Good morning, Sofia', subtitle:'Review broker submissions and keep settlements moving.', action:'Review submission', newLabel:'Request update' }
+		};
+		let activeRole = 'admin';
+		let selectedId = claims[0].id;
+		let filter = 'All';
+		let activeTab = 'Overview';
+		let activeView = 'claims';
+		let toastTimer;
+		const statsEl = document.getElementById('stats');
+		const claimListEl = document.getElementById('claimList');
+		const detailEl = document.getElementById('detailPanel');
+		const filterNames = ['All','Needs attention','In progress','Completed'];
+		const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+		const money = value => '$' + Number(value).toLocaleString('en-US');
+		const currentClaim = () => claims.find(c => c.id === selectedId) || claims[0];
+		const statusClass = status => status === 'Completed' ? 'complete' : status === 'With insurer' ? 'waiting' : status === 'AI review' ? 'review' : 'action';
+
+		function renderStats() {
+			const values = activeRole === 'client' ? [
+				['My open claim','1','Northstar Assurance','clock'],['Documents submitted','3 of 4','One item in review','file'],['Policy status','Active','Home & contents · 2027','shield'],['Latest update','Today','AI review underway','spark']
+			] : activeRole === 'insurer' ? [
+				['New submissions','3','2 need first review','file'],['In assessment','8','Across your portfolio','grid'],['Awaiting client','4','Settlement offers sent','clock'],['Paid this month','$184k','Across 16 claims','check']
+			] : [
+				['Open claims','12','Across 6 insurers','grid'],['Needs attention','4','2 client · 2 insurer','clock'],['Under assessment','$126k','Estimated exposure','shield'],['Settled this month','08','+2 from last month','check']
+			];
+			statsEl.innerHTML = values.map((item, index) => `<article class="stat-card"><div class="stat-label"><span data-icon="${item[3]}"></span>${item[0]}</div><div class="stat-value">${item[1]}${index === 0 && activeRole !== 'client' ? '<span class="stat-delta">+2 this week</span>' : ''}</div><div class="stat-note">${item[2]}</div></article>`).join('');
+			statsEl.querySelectorAll('[data-icon]').forEach(node => { node.innerHTML = icons[node.dataset.icon]; });
+		}
+		function filteredClaims() {
+			const query = document.getElementById('searchInput').value.trim().toLowerCase();
+			return claims.filter(c => {
+				const matchesQuery = !query || [c.name,c.id,c.insurer,c.policy,c.type,c.location].some(v => v.toLowerCase().includes(query));
+				const matchesFilter = filter === 'All' || (filter === 'Needs attention' && ['Client action','Awaiting documents'].includes(c.status)) || (filter === 'In progress' && !['Completed','Client action','Awaiting documents'].includes(c.status)) || (filter === 'Completed' && c.status === 'Completed');
+				const matchesView = activeView === 'tasks' ? ['Client action','Awaiting documents','AI review','With insurer'].includes(c.status) : activeView === 'audit' ? c.status === 'Completed' : true;
+				const matchesRole = activeRole !== 'client' || c.id === claims[0].id;
+				return matchesQuery && matchesFilter && matchesView && matchesRole;
+			});
+		}
+		function renderList() {
+			const data = filteredClaims();
+			document.getElementById('listTitle').textContent = activeView === 'audit' ? 'Completed claims' : activeView === 'tasks' ? 'Claims needing action' : activeRole === 'client' ? 'My claim' : activeRole === 'insurer' ? 'Assigned submissions' : 'Open claims';
+			document.getElementById('listCaption').textContent = activeRole === 'client' ? 'Your policy and claim activity' : `${data.length} ${data.length === 1 ? 'case' : 'cases'} ${activeView === 'audit' ? 'in the archive' : 'across your partners'}`;
+			document.getElementById('filterRow').innerHTML = filterNames.map(label => `<button class="filter-chip ${filter === label ? 'active' : ''}" data-filter="${label}">${label}</button>`).join('');
+			document.getElementById('filterRow').querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => { filter = button.dataset.filter; renderList(); }));
+			claimListEl.innerHTML = data.length ? data.map(c => `<button class="claim-row ${c.id === selectedId ? 'active' : ''}" data-id="${c.id}"><span class="claim-avatar">${c.initials}</span><span class="claim-info"><strong>${esc(c.name)}</strong><small>${esc(c.type)} · ${esc(c.id)}</small></span><span class="claim-trailing"><span class="claim-amount">${money(c.amount)}</span><span class="status ${c.tone}">${esc(c.status)}</span></span></button>`).join('') : '<div class="empty-state">No claims match your search.</div>';
+			claimListEl.querySelectorAll('[data-id]').forEach(button => button.addEventListener('click', () => { selectedId = button.dataset.id; activeTab = 'Overview'; renderList(); renderDetail(); }));
+			if (data.length && !data.some(c => c.id === selectedId)) { selectedId = data[0].id; renderDetail(); }
+		}
+		function renderDetail() {
+			const c = currentClaim();
+			const shownSteps = c.events;
+			const timeline = steps.map((step, index) => {
+				const done = index < c.stage - 1;
+				const current = index === c.stage - 1;
+				const event = shownSteps[index];
+				const title = event || step;
+				const sub = done ? (index === 1 ? 'Coverage confirmed' : 'Completed and recorded') : current ? 'Current stage' : 'Pending';
+				return `<div class="timeline-item ${done ? 'done' : current ? 'current' : 'pending'}"><span class="timeline-dot"></span><span class="timeline-text"><strong>${esc(title)}</strong><small>${sub}</small></span><span class="timeline-date">${done || current ? (index === 0 ? c.date.split(',')[0] : 'Updated') : ''}</span></div>`;
+			}).join('');
+			const documentRows = c.docs.map((doc, index) => `<div class="doc-row"><span class="doc-icon">${icons[index === 2 ? 'image' : 'file']}</span><span style="min-width:0"><strong>${esc(doc)}</strong><small>${index === 2 ? '4 files · 8.2 MB' : 'Reviewed · PDF'}</small></span><span class="doc-check">${icons.check}</span></div>`).join('');
+			const ai = activeRole === 'admin' && !['Completed','With insurer'].includes(c.status);
+			detailEl.innerHTML = `<div class="detail-head"><div class="detail-topline"><div class="client-title"><span class="claim-avatar">${c.initials}</span><div><h2>${esc(c.name)}</h2><p>${esc(c.type)} <span style="color:#ccd2cd">·</span> ${esc(c.id)}</p></div></div><div class="case-actions"><span class="status ${c.tone}">${esc(c.status)}</span><button class="secondary-btn" id="messageBtn" aria-label="Message ${esc(c.name)}">${icons.message}<span>Message</span></button><button class="icon-btn" id="moreBtn" aria-label="More claim actions">${icons.moreVertical}</button></div></div><div class="case-meta"><div class="meta-item"><span class="meta-label">Estimated loss</span><span class="meta-value">${money(c.amount)}</span></div><div class="meta-item"><span class="meta-label">Insurance partner</span><span class="meta-value">${esc(c.insurer)}</span></div><div class="meta-item"><span class="meta-label">Policy number</span><span class="meta-value">${esc(c.policy)} · ${c.policyStatus}</span></div><div class="meta-item"><span class="meta-label">Reported</span><span class="meta-value">${esc(c.date)}</span></div></div></div>${ai ? `<div class="ai-strip"><div class="ai-copy"><span class="ai-mark">${icons.spark}</span><span><strong>AI review · 2 checks passed</strong><small>Photo match 96% · Policy clauses aligned · Admin approval required</small></span></div><span class="ai-score">96%</span></div>` : ''}<div class="tabs">${['Overview','Documents','Activity'].map(t => `<button class="tab ${activeTab === t ? 'active' : ''}" data-tab="${t}">${t}</button>`).join('')}</div><div class="detail-content">${activeTab === 'Overview' ? `<div class="content-columns"><div><div class="section-label">Claim journey</div><div class="timeline">${timeline}</div></div><div><div class="section-label">Claim documents <span style="color:#a7afa9;font-weight:500;letter-spacing:0">(${c.docs.length})</span></div><div class="doc-list">${documentRows}</div><div class="photo-thumb"><img alt="Property inspection photo" src="https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=700&q=75"><div class="photo-caption">${esc(c.type)} · site inspection</div></div></div></div>` : activeTab === 'Documents' ? `<div class="content-columns"><div><div class="section-label">Submitted documents</div><div class="doc-list">${documentRows}<div class="doc-row"><span class="doc-icon">${icons.file}</span><span><strong>Policy clauses · AI extract</strong><small>Cross-checked against active schedule</small></span><span class="doc-check">${icons.check}</span></div></div><button class="secondary-btn" style="margin-top:11px" id="uploadBtn">${icons.upload} Add documents</button></div><div><div class="section-label">Document integrity</div><div class="audit-banner">${icons.shield}<span>Files are attached to ${esc(c.id)} with a timestamped history. The original upload is preserved alongside any AI suggestions.</span></div><div class="section-label" style="margin-top:15px">AI match confidence</div><div style="font:700 25px Manrope;color:#4f795a">96% <span style="font:500 9px 'DM Sans';color:#8e9a91">photo-to-report alignment</span></div></div></div>` : `<div class="content-columns"><div><div class="section-label">Recent activity</div><div class="activity-list">${c.activity.map((a,i)=>`<div class="activity-item"><span class="activity-bullet"></span><p>${esc(a)}<br><small>${i===0?'Today · 10:42 AM':i===1?'Yesterday · 3:18 PM':'Nov 16 · 9:05 AM'} · ${i===0?(activeRole==='client'?'Claims team':activeRole==='insurer'?'Broker portal':'Harbor AI'):'Jordan Miles'}</small></p></div>`).join('')}</div></div><div><div class="section-label">Audit record</div><div class="audit-banner">${icons.shield}<span>Every review, document transfer, and settlement decision is logged against the claim for future audit.</span></div><button class="secondary-btn" style="margin-top:12px" id="exportBtn">${icons.download} Export claim record</button></div></div>`}</div><div class="detail-footer"><span class="footer-note">Last updated today at 10:42 AM · ${esc(c.handler)}</span><div class="footer-buttons">${actionButtons(c)}</div></div>`;
+			detailEl.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => { activeTab = button.dataset.tab; renderDetail(); }));
+			document.getElementById('messageBtn')?.addEventListener('click', () => openMessageModal(c));
+			document.getElementById('moreBtn')?.addEventListener('click', () => notify('Claim actions: export, assign, or flag for review.'));
+			document.getElementById('uploadBtn')?.addEventListener('click', () => openUploadModal(c));
+			document.getElementById('exportBtn')?.addEventListener('click', () => notify(`Audit record for ${c.id} is ready to export.`));
+			detailEl.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => handleAction(button.dataset.action, c)));
+		}
+		function actionButtons(c) {
+			const actions = activeRole === 'admin' ? {
+				'AI review':['review','Review with AI'], 'Awaiting documents':['request','Send document request'], 'With insurer':['followup','Follow up'], 'Client action':['offer','Review client response'], 'Completed':['export','View audit record']
+			} : activeRole === 'client' ? {
+				'AI review':['upload','Upload documents'], 'Awaiting documents':['upload','Upload documents'], 'With insurer':['message','Message my broker'], 'Client action':['agree','Review settlement offer'], 'Completed':['export','View claim record']
+			} : {
+				'AI review':['submit','Return to broker'], 'Awaiting documents':['request','Request documents'], 'With insurer':['followup','Update claim status'], 'Client action':['offer','Send settlement offer'], 'Completed':['payment','Submit evidence of payment']
+			};
+			const [action,label] = actions[c.status] || ['review','Continue'];
+			const secondary = activeRole === 'admin' && c.status === 'AI review' ? '<button class="secondary-btn" data-action="message">Send sympathy message</button>' : '';
+			return `${secondary}<button class="primary-btn" data-action="${action}">${label}<span data-icon="arrow"></span></button>`;
+		}
+		function renderRole() {
+			const role = roles[activeRole];
+			document.getElementById('sideUser').textContent = role.name;
+			document.getElementById('sideRole').textContent = role.title;
+			document.getElementById('pageTitle').textContent = role.greeting;
+			document.getElementById('pageSubtitle').textContent = role.subtitle;
+			document.getElementById('newClaimText').textContent = role.newLabel;
+			document.querySelectorAll('.role-btn').forEach(b => b.classList.toggle('active', b.dataset.role === activeRole));
+			renderStats(); renderList(); renderDetail();
+		}
+		function notify(message) {
+			document.getElementById('toastMessage').textContent = message;
+			const toast = document.getElementById('toast'); toast.classList.add('show');
+			clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 3100);
+		}
+		function openModal(title, body, submitLabel, onSubmit) {
+			document.getElementById('modalTitle').textContent = title;
+			document.getElementById('modalBody').innerHTML = body;
+			document.getElementById('submitModal').textContent = submitLabel;
+			const backdrop = document.getElementById('modalBackdrop'); backdrop.classList.add('open');
+			document.getElementById('modalForm').onsubmit = event => { event.preventDefault(); const result = onSubmit(new FormData(event.currentTarget)); if (result !== false) backdrop.classList.remove('open'); };
+		}
+		function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
+		function openMessageModal(c) {
+			const clientCopy = activeRole === 'admin' && c.stage < 3 ? `We are sorry to hear about the damage to your property. We are here to help. Your ${esc(c.insurer)} policy is active. When you are ready, please share photos and any repair estimates so we can begin the review.` : `Hello ${esc(c.name.split(' ')[0])}, here is an update on claim ${esc(c.id)}. Our team is reviewing your case and will keep you informed of any next steps.`;
+			openModal(activeRole === 'client' ? 'Message your broker' : 'Message client', `<div class="field"><label>To</label><input value="${activeRole === 'client' ? 'Jordan Miles · Harbor Claims' : esc(c.name)}" readonly></div><div class="field"><label>Message</label><textarea name="message" required>${clientCopy}</textarea></div>`, 'Send message', () => { notify('Message sent and added to the claim activity.'); c.activity.unshift('A secure message was sent through the Harbor portal.'); renderDetail(); });
+		}
+		function openUploadModal(c) {
+			openModal('Add claim documents', `<div class="field"><label>Choose documents or photos</label><input type="file" name="files" multiple accept="image/*,.pdf,.doc,.docx" required></div><div class="field"><label>Document type</label><select name="kind"><option>Property photos</option><option>Repair estimate</option><option>Claim report</option><option>Other supporting document</option></select></div><div class="audit-banner">${icons.shield}<span>Uploads are saved to ${esc(c.id)}. The original files remain available for audit.</span></div>`, 'Upload files', form => { const files = form.get('files').files; if (!files.length) return false; c.docs.push(`${files.length} new file${files.length > 1 ? 's' : ''} · ${form.get('kind')}`); c.stage = Math.max(c.stage,3); c.status = 'AI review'; c.tone = 'review'; c.events[2] = 'Documents received'; c.activity.unshift(`${files.length} document${files.length > 1 ? 's' : ''} uploaded by client and queued for review.`); renderList(); renderDetail(); notify(`${files.length} document${files.length > 1 ? 's' : ''} added to ${c.id}.`); });
+		}
+		function openNewClaim() {
+			const isRequest = activeRole === 'insurer';
+			openModal(isRequest ? 'Request a claim update' : activeRole === 'client' ? 'Report a property claim' : 'Register a claim', `<div class="field"><label>${isRequest ? 'Claim ID' : 'Customer name'}</label><input name="name" placeholder="${isRequest ? 'CLM-2026-0842' : 'Full name'}" required></div><div class="field"><label>${isRequest ? 'Requirement' : 'Insurance company'}</label><input name="insurer" placeholder="${isRequest ? 'What is needed?' : 'Insurance partner'}" required></div><div class="field"><label>${isRequest ? 'Note to broker' : 'What happened?'}</label><textarea name="note" placeholder="Share a few details to get started" required></textarea></div>`, isRequest ? 'Send request' : 'Submit claim', form => {
+				if (isRequest) { notify(`Update request sent for ${form.get('name')}.`); return; }
+				const name = form.get('name').trim(); const initials = name.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+				const claim = { id:`CLM-2026-${String(842 + claims.length).padStart(4,'0')}`, name, initials, type:'Property claim', insurer:form.get('insurer'), amount:0, status:'Awaiting documents', tone:'action', stage:2, policy:'Pending verification', policyStatus:'Pending', date:'Nov 19, 2026', handler:'Jordan Miles', location:'Location pending', docs:['Initial claim report.pdf'], events:['Claim reported','Policy verification pending'], activity:[form.get('note'),'Claim registered and queued for policy verification.'] };
+				claims.unshift(claim); selectedId=claim.id; activeView='claims'; filter='All'; renderList(); renderDetail(); renderStats(); notify('Claim registered. Policy verification is the next step.');
+			});
+		}
+		function handleAction(action,c) {
+			if (action === 'message') { openMessageModal(c); return; }
+			if (action === 'upload') { openUploadModal(c); return; }
+			if (action === 'request') { openMessageModal(c); return; }
+			if (action === 'export') { notify(`Claim record ${c.id} is ready to export.`); return; }
+			if (action === 'followup') { openModal('Follow up with insurer', `<div class="field"><label>To</label><input value="${esc(c.insurer)} claims contact" readonly></div><div class="field"><label>Follow-up message</label><textarea name="message" required>Could you please share an update on ${esc(c.id)}? The client is awaiting the next step.</textarea></div>`, 'Send follow-up', () => { c.activity.unshift(`Follow-up sent to ${c.insurer} claims contact.`); renderDetail(); notify('Follow-up sent to the insurer contact.'); }); return; }
+			if (action === 'review') {
+				c.stage=Math.max(c.stage,4); c.status='With insurer'; c.tone='waiting'; c.events[3]='AI review approved'; c.events[4]='Submission sent to insurer'; c.docs.push('AI review & clause check.pdf'); c.activity.unshift('AI review completed. Report and supporting images aligned; broker approved submission.'); renderList(); renderDetail(); notify('Review complete. Claim pack sent to the insurer portal.'); return;
+			}
+			if (action === 'submit') { c.status='With insurer'; c.tone='waiting'; c.activity.unshift('Submission returned to broker for additional information.'); renderList(); renderDetail(); notify('Claim returned to the broker for follow-up.'); return; }
+			if (action === 'offer') {
+				openModal('Send settlement offer', `<div class="field"><label>Proposed settlement</label><input name="amount" type="number" min="1" value="${c.amount}" required></div><div class="field"><label>Offer note</label><textarea name="note" required>Please review the proposed settlement. You can accept it or message your broker to discuss.</textarea></div>`, 'Send offer', form => { c.amount=Number(form.get('amount')); c.status='Client action'; c.tone='action'; c.stage=6; c.events[5]='Settlement offer sent'; c.activity.unshift(`Settlement offer of ${money(c.amount)} sent to client for review.`); renderList(); renderDetail(); notify('Settlement offer sent to the client portal.'); }); return;
+			}
+			if (action === 'agree') { c.status='With insurer'; c.tone='waiting'; c.stage=6; c.events[5]='Offer accepted by client'; c.activity.unshift('Client accepted the settlement offer. Insurer notified to issue discharge voucher.'); renderList(); renderDetail(); notify('Offer accepted. The insurer has been asked to issue the discharge voucher.'); return; }
+			if (action === 'payment') { c.status='Completed'; c.tone='complete'; c.stage=8; c.events[6]='Executed DV received'; c.events[7]='Payment evidence submitted'; c.docs.push('Evidence of payment.pdf'); c.activity.unshift('Evidence of payment submitted. Awaiting client confirmation of receipt.'); renderList(); renderDetail(); notify('Payment evidence shared. Claim is marked complete in this demo.'); return; }
+		}
+		document.querySelectorAll('.role-btn').forEach(button => button.addEventListener('click', () => { activeRole=button.dataset.role; renderRole(); }));
+		document.getElementById('searchInput').addEventListener('input', () => renderList());
+		document.getElementById('newClaim').addEventListener('click', openNewClaim);
+		document.getElementById('notifications').addEventListener('click', () => notify('You have 2 new claim updates and 1 document review.'));
+		document.getElementById('viewAll').addEventListener('click', () => { filter='All'; activeView='claims'; renderList(); });
+		document.getElementById('closeModal').addEventListener('click', closeModal);
+		document.getElementById('cancelModal').addEventListener('click', closeModal);
+		document.getElementById('modalBackdrop').addEventListener('click', event => { if (event.target.id === 'modalBackdrop') closeModal(); });
+		document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => {
+			activeView=button.dataset.view; document.getElementById('crumbTitle').textContent={claims:'Claims desk',tasks:'My tasks',audit:'Audit archive',contacts:'Contacts'}[activeView];
+			document.querySelectorAll('[data-view]').forEach(item=>item.classList.toggle('active',item.dataset.view===activeView)); renderList();
+			if (activeView==='contacts') notify('Partner directory: Northstar, Meridian, and Crestline.');
+		}));
+		renderRole();
+	</script>
+</body>
+</html>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clairo — Claims, with clarity</title><link rel="stylesheet" href="rka.css"></head><body><aside><div class="brand"><i>c</i><span>clairo<em>•</em></span></div><div class="tag">CLAIMS, WITH CLARITY</div><div class="label">WORKSPACE</div><nav><button data-view="Overview" class="active"><i>▦</i><span>Overview</span></button><button data-view="Claims"><i>▤</i><span>All claims</span><b>8</b></button><button data-view="Documents"><i>▱</i><span>Documents</span></button><button data-view="Messages"><i>☏</i><span>Messages</span><b>3</b></button><button data-view="Insurers"><i>♧</i><span>Insurance partners</span></button><button data-view="Reports"><i>▥</i><span>Reports & audit</span></button></nav><div class="sidebottom"><div class="help"><h3>A little clarity goes a long way.</h3><p>Everything you need for a smoother claims journey.</p><button onclick="help()">Explore the demo</button></div><div class="profile"><div class="avatar" id="avatar">AO</div><div><strong id="person">Amara Okafor</strong><small id="personRole">Broker administrator</small></div></div></div></aside><main><header><div class="crumb">Workspace &nbsp; / &nbsp; <b id="crumb">Overview</b></div><div class="top"><span class="demo">DEMO WORKSPACE</span><div class="portal">▣ &nbsp;<select id="portal" aria-label="Select portal"><option value="admin">Broker portal</option><option value="client">Client portal</option><option value="insurer">Insurer portal</option></select></div><button class="bell" onclick="setView('Messages')" aria-label="Notifications">♧</button><div class="avatar">AO</div></div></header><div class="content"><div class="heading"><div><h1 id="title">A clearer view of your claims.</h1><p id="subtitle">Welcome back, Amara. Here’s what’s happening across your workspace.</p></div><button class="primary" onclick="newClaim()">＋ &nbsp; New claim</button></div><div id="app"></div><footer><span>© 2026 Clairo. Every claim, handled with care.</span><span>◈ &nbsp; Frontend demo · Sample data only</span></footer></div></main><div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()"><section class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Claim workspace"></section></div><div class="toast" id="toast" role="status"></div><script src="rka.js"></script></body></html>
