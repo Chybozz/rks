@@ -1,4 +1,28 @@
-.env
+# Python virtual environments
 .venv/
+venv/
+env/
+
+# Python cache files
 __pycache__/
 *.py[cod]
+*$py.class
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Vercel local configuration
+.vercel/
+
+# Visual Studio temporary files
+.vs/
+
+# IDE files
+.idea/
+rks-postgres.zip
+
+# Operating system files
+.DS_Store
+Thumbs.db
