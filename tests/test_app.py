@@ -604,6 +604,24 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["assignedBroker"], broker.username)
 
+    def test_write_claim_lock_clause_follows_joins_and_filter(self):
+        broker = SimpleNamespace(role="broker", username="broker")
+        row = SimpleNamespace(
+            client_username="owner",
+            insurer="AXA Mansard",
+            payload=json.dumps({"stage": 0}),
+            assigned_broker=None,
+            assigned_broker_name=None,
+        )
+        db = MagicMock()
+        db.execute.return_value.fetchone.return_value = row
+
+        get_claim(db, "CLM-LOCK", broker, write=True, allow_unassigned=True)
+
+        query = db.execute.call_args.args[0]
+        self.assertLess(query.index("LEFT JOIN"), query.index("WHERE"))
+        self.assertLess(query.index("WHERE"), query.index("FOR UPDATE OF c"))
+
     def test_ai_review_requires_gemini_api_key(self):
         broker = SimpleNamespace(role="broker", username="broker", display_name="Broker")
         claim = {"stage": 2, "loss": "A loss report.", "_assignedBroker": "broker"}

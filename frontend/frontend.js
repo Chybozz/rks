@@ -4,6 +4,7 @@ let notificationItems = [];
 let knownNotificationIds = new Set();
 let notificationsInitialized = false;
 let notificationPolling;
+let workspaceRefreshInProgress = false;
 let voiceRecorder;
 let voiceStream;
 let voiceChunks = [];
@@ -80,6 +81,39 @@ async function refreshNotifications(initial = false) {
     }
 }
 
+async function refreshWorkspace() {
+    if (workspaceRefreshInProgress || pendingClaimUpdates.size) return;
+    workspaceRefreshInProgress = true;
+    try {
+        const result = await api('/claims');
+        if (JSON.stringify(result.claims) !== JSON.stringify(claims)) {
+            const previousConversationClaim = claims.find(claim => claim.id === activeConversationId);
+            const updatedConversationClaim = result.claims.find(
+                claim => claim.id === activeConversationId
+            );
+            claims = result.claims;
+            if (view !== 'Settings' && view !== 'Administration') {
+                render();
+                if ($('search')) $('search').value = query;
+                if ($('filter')) $('filter').value = status;
+                if ($('company')) $('company').value = company;
+            }
+            const thread = $('chat-thread');
+            if (JSON.stringify(previousConversationClaim) !== JSON.stringify(updatedConversationClaim)
+                    && thread && updatedConversationClaim && $('overlay').style.display === 'grid') {
+                const wasAtBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 24;
+                thread.innerHTML = conversationThread(updatedConversationClaim);
+                if (wasAtBottom) thread.scrollTop = thread.scrollHeight;
+            }
+        }
+    } catch (error) {
+        console.error('Claim refresh failed:', error);
+    } finally {
+        workspaceRefreshInProgress = false;
+    }
+    await refreshNotifications(false);
+}
+
 function renderNotificationList() {
     const list = $('notification-list');
     if (!list) return;
@@ -130,7 +164,7 @@ async function loadWorkspace() {
         render();
         await refreshNotifications(true);
         if (!notificationPolling) {
-            notificationPolling = setInterval(() => refreshNotifications(false), 30000);
+            notificationPolling = setInterval(refreshWorkspace, 10000);
         }
     } catch (error) {
         $('subtitle').textContent = error.message;
@@ -1209,6 +1243,7 @@ const hideModal = closeModal;
 let previousFocus;
 modal = function(html) {
     if ($('overlay').style.display !== 'grid') previousFocus = document.activeElement;
+    activeConversationId = null;
     openModal(html);
     $('modal').querySelector('textarea, input:not([type="file"]), button')?.focus();
 };
@@ -1218,6 +1253,7 @@ closeModal = function() {
         aiReviewPending = false;
     }
     discardVoiceRecording();
+    activeConversationId = null;
     hideModal();
     previousFocus?.focus?.();
 };

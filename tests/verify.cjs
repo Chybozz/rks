@@ -530,6 +530,25 @@ for (const file of ['rka.js', 'frontend.js']) {
     ), true);
     assert.equal(vm.runInContext('claims[0].stage', context), 8);
     assert.match(element('modal').innerHTML, /Status: Completed/);
+    const updatedConversationClaim = {...completedClaim, messages: [{
+        id: 'insurer-update', by: 'Insurer contact', text: 'Payment evidence is ready.',
+        sentAt: '2026-12-02T10:00:00+00:00', recipient: 'Broker'
+    }]};
+    context.updatedConversationClaim = updatedConversationClaim;
+    context.fetch = async url => {
+        if (url.endsWith('/claims')) {
+            return {ok: true, json: async () => ({claims: [updatedConversationClaim]})};
+        }
+        if (url.endsWith('/notifications')) {
+            return {ok: true, json: async () => ({notifications: []})};
+        }
+        throw new Error('Unexpected workspace refresh request: ' + url);
+    };
+    vm.runInContext(`role = 'broker'; claims = [{...savedPayment, stage: 7}]`, context);
+    vm.runInContext("conversation('CLM-TEST')", context);
+    await vm.runInContext('refreshWorkspace()', context);
+    assert.equal(vm.runInContext('claims[0].stage', context), 8);
+    assert.match(element('chat-thread').innerHTML, /Payment evidence is ready/);
     const html = fs.readFileSync(path.join(projectRoot, 'frontend', 'rka.html'), 'utf8');
     assert.doesNotMatch(html, /id="(?:portal|identity)"/);
     assert.match(html, /id="theme-toggle"/);

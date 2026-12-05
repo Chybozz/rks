@@ -3,6 +3,7 @@ const compactNaira=n=>{const value=Number(n)||0,absolute=Math.abs(value),format=
 const fullNaira=n=>'₦'+(Number(n)||0).toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2});
 let companies=[],states=[],policyCategories=[],stages=['Policy verification','Awaiting documents','AI review','With insurer','Settlement review','Awaiting signature','EDV submitted','Payment confirmation','Completed'];
 let claims = [], role, currentUser, view='Overview', query='', status='all', company='all';
+let activeConversationId = null;
 const money=n=>'₦'+n.toLocaleString('en-NG'), initials=n=>n.split(' ').map(x=>x[0]).slice(0,2).join('');
 function available(){return claims}
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>$('toast').style.display='none',4000)}function modal(s){$('modal').innerHTML='<button class="close" onclick="closeModal()" aria-label="Close">×</button>'+s;$('overlay').style.display='grid'}function closeModal(){$('overlay').style.display='none'}function log(c,s){c.log.unshift(new Date().toLocaleString('en-GB',{timeZone:'Africa/Lagos'})+' · '+s)}
@@ -15,6 +16,7 @@ function bindTable(){if(!$('rows'))return;$('search').oninput=e=>{query=e.target
 function rows(){let a=available().filter(c=>(c.name+c.id+c.policy+c.insurer+c.type+c.assetName+c.assetIdentifier).toLowerCase().includes(query.toLowerCase())&&(status==='all'||c.stage==status)&&(role!=='broker'||company==='all'||c.insurer===company)),b=view==='Overview'&&!query&&status==='all'&&(role!=='broker'||company==='all')?a.slice(0,6):a;$('rows').innerHTML=b.map(c=>`<tr tabindex="0" onclick="detail('${c.id}')" onkeydown="if(event.key==='Enter')detail('${c.id}')"><td><div class="client"><div class="initial">${esc(initials(c.name))}</div><div><strong>${esc(c.name)}</strong><small>${c.id}</small></div></div></td><td>${c.insurer}</td><td style="font-weight:600">${money(c.amount)}</td><td>${badge(c)}</td><td style="color:#8299bc">›</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No claims match your filters.</td></tr>';$('count').textContent=`Showing ${b.length} of ${a.length} claims`}
 const copy=['Confirm the policy is active before requesting supporting documents.','We’re sorry to hear about your loss. Your broker needs photographs, an incident report, your policy schedule and repair estimate.','Ready for broker-led AI review. Verify all suggestions against the policy before approving.','Delivered to the insurer contact portal. Insurance processing takes place outside this app.','Client and broker must agree to the settlement proposal before the insurer issues a discharge voucher.','The client reviews and signs the discharge voucher. The broker then forwards the executed voucher.','Executed voucher delivered to the insurer. Awaiting payment and payment evidence.','Evidence of payment received. The broker forwards it, then the client confirms receipt.','Payment confirmed by the client. Documents and activity are retained for future review.'];
 function detail(id) {
+    activeConversationId = null;
     const c = available().find(claim => claim.id === id);
     if (!c) return;
     const stageComplete = index => index < c.stage ||
@@ -122,24 +124,13 @@ function messageTime(message) {
     }).format(sentAt);
 }
 
-conversation = function(id) {
-    discardVoiceRecording();
-    const claim = available().find(item => item.id === id);
-    if (!claim) return;
-    const recipients = role === 'client'
-        ? ['Broker']
-        : role === 'broker'
-            ? ['Client', ...(claim.stage >= 3 ? ['Insurer contact'] : [])]
-            : ['Broker'];
-    const attachableDocuments = claim.docs
-        .map((name, index) => ({name, index}))
-        .filter(({index}) => claim.uploaded?.[index] || index === claim.reportIndex);
+function conversationThread(claim) {
     const actorByRole = {
         broker: 'Broker',
         client: 'Client',
         insurer: 'Insurer contact',
     };
-    const thread = claim.messages.length
+    return claim.messages.length
         ? claim.messages.map(message => {
             const outgoing = message.by === actorByRole[role];
             const bubbleClass = outgoing ? 'chat-message--outgoing' : 'chat-message--incoming';
@@ -148,18 +139,18 @@ conversation = function(id) {
                 : '';
             const attachment = message.attachmentIndex != null && message.voiceMessage
                 ? `<audio class="chat-audio" controls preload="none">
-                    <source src="${apiBase}/claims/${encodeURIComponent(id)}/files/${message.attachmentIndex}?preview=true"
+                    <source src="${apiBase}/claims/${encodeURIComponent(claim.id)}/files/${message.attachmentIndex}?preview=true"
                         type="${esc(message.audioType || 'audio/webm')}">
                     Your browser does not support audio playback.
                 </audio>`
                 : message.attachmentIndex != null
-                ? `<button class="secondary" type="button" onclick="documentView('${esc(id)}',${message.attachmentIndex})">View message attachment</button>`
+                ? `<button class="secondary" type="button" onclick="documentView('${esc(claim.id)}',${message.attachmentIndex})">View message attachment</button>`
                 : '';
             const messageActions = message.canEdit &&
                 (role !== 'broker' || claim.assignedBroker)
                 ? `<div class="chat-message-actions">
-                    <button class="link" type="button" onclick="editConversationMessage('${esc(id)}','${esc(message.id)}')">Edit</button>
-                    <button class="link chat-delete-message" type="button" onclick="deleteConversationMessage('${esc(id)}','${esc(message.id)}')">Delete</button>
+                    <button class="link" type="button" onclick="editConversationMessage('${esc(claim.id)}','${esc(message.id)}')">Edit</button>
+                    <button class="link chat-delete-message" type="button" onclick="deleteConversationMessage('${esc(claim.id)}','${esc(message.id)}')">Delete</button>
                 </div>`
                 : '';
             return `<article class="chat-message ${bubbleClass}">
@@ -175,6 +166,21 @@ conversation = function(id) {
             </article>`;
         }).join('')
         : '<p class="chat-empty">Your claim workspace is ready. Ask your broker for an update or share further requirements.</p>';
+}
+
+conversation = function(id) {
+    discardVoiceRecording();
+    const claim = available().find(item => item.id === id);
+    if (!claim) return;
+    const recipients = role === 'client'
+        ? ['Broker']
+        : role === 'broker'
+            ? ['Client', ...(claim.stage >= 3 ? ['Insurer contact'] : [])]
+            : ['Broker'];
+    const attachableDocuments = claim.docs
+        .map((name, index) => ({name, index}))
+        .filter(({index}) => claim.uploaded?.[index] || index === claim.reportIndex);
+    const thread = conversationThread(claim);
     const composer = role === 'broker' && !claim.assignedBroker
         ? `<div class="notice">Take ownership before messaging or working on this claim.
             <button type="button" class="primary" onclick="takeClaim('${esc(id)}', conversation)">Take ownership</button>
@@ -221,8 +227,9 @@ conversation = function(id) {
                 <p>${esc(claim.id)} · ${esc(claim.name)}</p></div>
             <button type="button" class="secondary" onclick="detail('${esc(id)}')">Back to claim</button>
         </div>
-        <div class="chat-thread">${thread}</div>
+        <div class="chat-thread" id="chat-thread" role="log" aria-live="polite">${thread}</div>
         ${composer}`);
+    activeConversationId = id;
 };
 function editConversationMessage(id, messageId) {
     const claim = available().find(item => item.id === id);

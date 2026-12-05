@@ -1409,7 +1409,7 @@ def get_claim(db, claim_id, user, write=False, allow_unassigned=False):
     row = db.execute(f"""
         SELECT c.client_username, c.insurer, c.payload, c.assigned_broker,
                u.display_name AS assigned_broker_name
-        FROM dbo.RkaClaims c {lock}
+        FROM dbo.RkaClaims c
         LEFT JOIN dbo.RkaUsers u ON u.username = c.assigned_broker
         WHERE c.id = ? {lock}
     """,
