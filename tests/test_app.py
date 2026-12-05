@@ -1405,18 +1405,65 @@ class PortalTests(unittest.TestCase):
             "port": 587,
             "username": "sender@example.com",
             "password": "app-password",
+            "public_url": "https://claims.example.com",
         }
         with patch("backend.app.smtplib.SMTP", return_value=smtp):
             sent = send_notification_email(
-                "recipient@example.com", "Claim document", "Please review.",
+                "recipient@example.com", "Claim document",
+                "Please review.\n\n<script>alert('unsafe')</script>",
                 config, (("proof.png", b"\x89PNG image", "image/png"),),
             )
 
         self.assertTrue(sent)
         email = smtp.send_message.call_args.args[0]
+        self.assertEqual(email["From"], "Risk Analyst Broker <sender@example.com>")
+        self.assertIn("Risk Analyst Broker Team", email.get_body(
+            preferencelist=("plain",)
+        ).get_content())
+        html_body = email.get_body(preferencelist=("html",)).get_content()
+        self.assertIn("https://claims.example.com/assets/rka-logo.svg", html_body)
+        self.assertIn("Risk Analyst Broker team", html_body)
+        self.assertIn("&lt;script&gt;", html_body)
+        self.assertNotIn("<script>", html_body)
         attachment = next(email.iter_attachments())
         self.assertEqual(attachment.get_filename(), "proof.png")
         self.assertEqual(attachment.get_content(), b"\x89PNG image")
+
+    def test_invitation_email_includes_username_and_branded_setup_link(self):
+        from backend.app import send_invitation
+
+        smtp = MagicMock()
+        smtp.__enter__.return_value = smtp
+        config = {
+            "sender": "sender@example.com",
+            "host": "smtp.example.com",
+            "port": 587,
+            "username": "sender@example.com",
+            "password": "app-password",
+            "public_url": "https://claims.example.com",
+        }
+        with patch("backend.app.smtplib.SMTP", return_value=smtp):
+            send_invitation(
+                "new-insurer@example.com", "New Insurer", "insurer.sarah",
+                "Insurer contact", "single-use-token", config,
+            )
+
+        email = smtp.send_message.call_args.args[0]
+        plain_body = email.get_body(preferencelist=("plain",)).get_content()
+        html_body = email.get_body(preferencelist=("html",)).get_content()
+        self.assertIn("Username: insurer.sarah", plain_body)
+        self.assertIn("Account type: Insurer contact", plain_body)
+        self.assertIn("https://claims.example.com/invite/single-use-token", plain_body)
+        self.assertIn("Username: insurer.sarah", html_body)
+        self.assertIn("Set up your account", html_body)
+        self.assertIn("Risk Analyst Broker team", html_body)
+
+    def test_risk_analyst_logo_asset_is_available_to_email_clients(self):
+        response = TestClient(app).get("/assets/rka-logo.svg")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["content-type"], "image/svg+xml")
+        self.assertIn("RISK ANALYST", response.text)
 
     def test_placeholder_cleanup_keeps_uploaded_files_and_reindexes_reports(self):
         from backend.provision import remove_workflow_placeholder_documents
@@ -1628,6 +1675,52 @@ class AccountManagementTests(unittest.TestCase):
         self.assertEqual(response.json()["accounts"][0]["role"], "client")
         self.assertFalse(response.json()["accounts"][0]["isActive"])
         self.assertIn("'client'", db.execute.call_args.args[0])
+
+    def test_created_broker_and_insurer_invitations_include_login_username(self):
+        admin = SimpleNamespace(role="broker", username="admin", is_super_admin=True)
+        browser = TestClient(app, headers=HEADERS)
+        config = {"public_url": "https://claims.example.com"}
+
+        class Cursor:
+            def __init__(self, row=None):
+                self.row = row
+
+            def fetchone(self):
+                return self.row
+
+        class Database:
+            def execute(self, query, *parameters):
+                if "SELECT name FROM dbo.RkaInsurers" in query:
+                    return Cursor(SimpleNamespace(name=parameters[0]))
+                return Cursor()
+
+        @contextmanager
+        def fake_database():
+            yield Database()
+
+        for role, username, account_type in (
+            ("broker", "new-broker", "Broker"),
+            ("insurer", "new-insurer", "Insurer contact"),
+        ):
+            with self.subTest(role=role), \
+                    patch("backend.app.session", return_value=admin), \
+                    patch("backend.app.email_configuration", return_value=config), \
+                    patch("backend.app.database", fake_database), \
+                    patch("backend.app.password_hash", return_value="stored-hash"), \
+                    patch("backend.app.send_invitation") as send_invitation:
+                response = browser.post("/api/broker/admin/accounts", json={
+                    "username": username,
+                    "display_name": f"New {role.title()}",
+                    "email": f"{username}@example.com",
+                    "role": role,
+                    "insurer": "AXA Mansard" if role == "insurer" else None,
+                })
+
+            self.assertEqual(response.status_code, 201, response.text)
+            self.assertEqual(
+                send_invitation.call_args.args[:4],
+                (f"{username}@example.com", f"New {role.title()}", username, account_type),
+            )
 
     def test_super_admin_can_reactivate_any_portal_account(self):
         admin = SimpleNamespace(role="broker", username="admin", is_super_admin=True)

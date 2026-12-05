@@ -131,7 +131,7 @@ The **Administration** page is available only to broker super admins. It can be 
 - View managed accounts and activate or deactivate them.
 - Resend an invitation if an account has not completed setup.
 
-Invitation links expire after 24 hours. An administrator can resend an invitation from the account list.
+Invitation emails identify the Risk Analyst Broker team, include the account username, and provide a single-use password setup link that expires after 24 hours. Never share a password by email. An administrator can resend an invitation from the account list.
 
 ## 10. Run the app locally (Windows)
 

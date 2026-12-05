@@ -11,6 +11,8 @@ import ssl
 from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
+from email.utils import formataddr
+from html import escape
 from pathlib import Path
 from typing import Literal
 from urllib.parse import quote, urlsplit
@@ -38,7 +40,7 @@ else:
 BACKEND_DIR = Path(__file__).resolve().parent
 ROOT = BACKEND_DIR.parent
 PORTALS = {"broker": "Broker", "client": "Client", "insurer": "Insurer"}
-ASSETS = {"rka.css", "rka.js", "frontend.js", "login.js"}
+ASSETS = {"rka.css", "rka.js", "frontend.js", "login.js", "rka-logo.svg"}
 COOKIE = "rka_session"
 HOURS = 8
 FILE_LIMIT = 15 * 1024 * 1024
@@ -244,18 +246,87 @@ def invitation_token(db, username):
     return token
 
 
-def send_invitation(email, display_name, token, config):
+def set_branded_email_content(message, title, body, config, action_label, action_url):
+    plain_text = (
+        f"{title}\n\n{body}\n\n{action_label}: {action_url}\n\n"
+        "Risk Analyst Broker Team\n"
+        "Claims, with clarity.\n\n"
+        "This email was sent by the Risk Analyst Broker team."
+    )
+    paragraphs = "".join(
+        "<p style=\"margin:0 0 16px;line-height:1.65;color:#34445c\">"
+        f"{escape(paragraph).replace(chr(10), '<br>')}</p>"
+        for paragraph in body.split("\n\n") if paragraph
+    )
+    logo_url = escape(f'{config["public_url"].rstrip("/")}/assets/rka-logo.svg', quote=True)
+    action = (
+        f'<p style="margin:28px 0">'
+        f'<a href="{escape(action_url, quote=True)}" '
+        'style="display:inline-block;padding:13px 20px;border-radius:6px;'
+        'background:#d82c3c;color:#fff;text-decoration:none;font-weight:700">'
+        f'{escape(action_label)}</a></p>'
+    )
+    html_content = f"""<!doctype html>
+<html lang="en"><body style="margin:0;padding:24px 12px;background:#f2f5fb;
+    color:#17365f;font-family:Arial,Helvetica,sans-serif">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0">
+    {escape(title)} - Risk Analyst Broker
+  </div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
+      style="border-collapse:collapse"><tr><td align="center">
+    <table role="presentation" width="600" cellspacing="0" cellpadding="0"
+        style="width:100%;max-width:600px;border:1px solid #e1e8f3;border-radius:10px;
+        background:#fff;border-collapse:separate">
+      <tr><td style="padding:26px 32px;border-bottom:1px solid #e1e8f3">
+        <img src="{logo_url}" alt="Risk Analyst Broker" width="220" height="52"
+            style="display:block;width:220px;height:auto;max-width:100%;border:0">
+        <p style="margin:8px 0 0;color:#7184a1;font-size:12px">
+          Risk Analyst Broker Team
+        </p>
+      </td></tr>
+      <tr><td style="padding:32px">
+        <h1 style="margin:0 0 22px;color:#17365f;font-size:22px;line-height:1.3">
+          {escape(title)}
+        </h1>
+        {paragraphs}
+        {action}
+        <p style="margin:24px 0 0;color:#7184a1;font-size:12px;line-height:1.6">
+          This email was sent by the Risk Analyst Broker team. You are receiving it
+          because of your account or activity on a claim in the portal.
+        </p>
+      </td></tr>
+      <tr><td style="padding:20px 32px;border-top:1px solid #e1e8f3;
+          color:#7184a1;font-size:11px;line-height:1.6">
+        Risk Analyst Broker &middot; Claims, with clarity.
+      </td></tr>
+    </table>
+  </td></tr></table>
+</body></html>"""
+    message.set_content(plain_text)
+    message.add_alternative(html_content, subtype="html")
+
+
+def send_invitation(email, display_name, username, account_type, token, config):
     message = EmailMessage()
-    message["Subject"] = "Set up your Risk Analyst Broker account"
-    message["From"] = config["sender"]
+    title = "Your Risk Analyst Broker account invitation"
+    message["Subject"] = title
+    message["From"] = formataddr(("Risk Analyst Broker", config["sender"]))
     message["To"] = email
     setup_url = f'{config["public_url"]}/invite/{token}'
-    message.set_content(
+    body = (
         f"Hello {display_name},\n\n"
-        "Your Risk Analyst Broker account has been created. Use the single-use link below "
-        "to set your password and activate sign-in. This link expires in 24 hours.\n\n"
-        f"{setup_url}\n\n"
-        "If you were not expecting this invitation, you can ignore this message."
+        "An administrator at Risk Analyst Broker created an account for you. "
+        "Use the secure link below to set your password.\n\n"
+        f"Username: {username}\n"
+        f"Account type: {account_type}\n\n"
+        "The setup link can be used once and expires in 24 hours. After setup, sign in "
+        "at the portal using the username above and the password you create.\n\n"
+        "Risk Analyst Broker will never ask you to send your password by email. "
+        "If you were not expecting this invitation, contact the person who invited you "
+        "and do not use the setup link."
+    )
+    set_branded_email_content(
+        message, title, body, config, "Set up your account", setup_url
     )
     try:
         with smtplib.SMTP(config["host"], config["port"], timeout=15) as smtp:
@@ -275,9 +346,12 @@ def send_invitation(email, display_name, token, config):
 def send_notification_email(email, title, body, config, attachments=()):
     message = EmailMessage()
     message["Subject"] = title
-    message["From"] = config["sender"]
+    message["From"] = formataddr(("Risk Analyst Broker", config["sender"]))
     message["To"] = email
-    message.set_content(body)
+    portal_url = config["public_url"].rstrip("/") + "/"
+    set_branded_email_content(
+        message, title, body, config, "Open Risk Analyst Broker", portal_url
+    )
     for filename, contents, content_type in attachments:
         maintype, _, subtype = (content_type or "application/octet-stream").partition("/")
         if not subtype:
@@ -1018,7 +1092,8 @@ def create_managed_account(data: ManagedAccountCreate, user=Depends(broker_super
         if is_unique_violation(exc):
             raise HTTPException(409, "That username or email address is already in use.") from exc
         raise
-    send_invitation(email, display_name, token, config)
+    account_type = "Insurer contact" if data.role == "insurer" else "Broker"
+    send_invitation(email, display_name, username, account_type, token, config)
     return {"created": True, "invitationSent": True}
 
 
@@ -1028,14 +1103,17 @@ def resend_invitation(data: ManagedAccountAction, user=Depends(broker_super_admi
     username = field({"username": data.username}, "username", 128)
     with database() as db:
         account = db.execute("""
-            SELECT email, display_name FROM dbo.RkaUsers
+            SELECT username, email, display_name, role FROM dbo.RkaUsers
             WHERE username = ? AND role IN ('broker', 'insurer')
                 AND is_active AND password_setup_required
         """, username).fetchone()
         if account is None or not account.email:
             raise HTTPException(404, "Pending invited account not found.")
         token = invitation_token(db, username)
-    send_invitation(account.email, account.display_name, token, config)
+    account_type = "Insurer contact" if account.role == "insurer" else "Broker"
+    send_invitation(
+        account.email, account.display_name, account.username, account_type, token, config
+    )
     return {"invitationSent": True}
 
 
