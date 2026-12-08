@@ -109,7 +109,11 @@ detail = function(id) {
                 : `<label class="field">Add supporting documents<input type="file" multiple onchange="upload('${id}',this.files)"></label>`}
         </div></div><div class="notice">${stageNotice}</div>
         ${c.review?`<div class="notice"><b>Approved ${esc(c.review.choice)} wording</b><p>${esc(c.review.approved)}</p></div>`:''}
-        <div class="actions">${actions(c)}<button class="secondary" onclick="conversation('${id}')">Message / follow up</button></div>
+        <div class="actions">${actions(c)}<span class="message-follow-up" data-message-claim-id="${esc(id)}">
+            <button class="secondary" onclick="conversation('${id}')">Message / follow up</button>
+            <span class="message-unread-badge" aria-label="${c.unreadMessageCount || 0} unread messages"
+                ${c.unreadMessageCount ? '' : 'hidden'}>${c.unreadMessageCount || ''}</span>
+        </span></div>
         ${c.log.length?'<div class="panel" style="margin-top:18px"><h3>Activity trail</h3>'+c.log.map(l=>`<p>${esc(l)}</p>`).join('')+'</div>':''}`);
 };
 
@@ -230,6 +234,7 @@ conversation = function(id) {
         <div class="chat-thread" id="chat-thread" role="log" aria-live="polite">${thread}</div>
         ${composer}`);
     activeConversationId = id;
+    markConversationRead(id);
 };
 function editConversationMessage(id, messageId) {
     const claim = available().find(item => item.id === id);

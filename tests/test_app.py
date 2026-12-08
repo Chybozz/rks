@@ -312,6 +312,74 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("Overdue", weekend["label"])
 
 
+class UnreadMessageTests(unittest.TestCase):
+    def setUp(self):
+        self.user = SimpleNamespace(role="client", username="owner")
+        self.claim = {
+            "id": "CLM-UNREAD",
+            "messages": [
+                {
+                    "id": "incoming",
+                    "by": "Broker",
+                    "recipient": "Client",
+                    "senderUsername": "broker",
+                    "readBy": [],
+                },
+                {
+                    "id": "outgoing",
+                    "by": "Client",
+                    "recipient": "Broker",
+                    "senderUsername": "owner",
+                    "readBy": [],
+                },
+                {
+                    "id": "already-read",
+                    "by": "Broker",
+                    "recipient": "Client",
+                    "senderUsername": "broker",
+                    "readBy": ["owner"],
+                },
+                {
+                    "id": "legacy",
+                    "by": "Broker",
+                    "recipient": "Client",
+                    "senderUsername": "broker",
+                },
+            ],
+            "_clientUsername": "owner",
+            "_assignedBroker": "broker",
+        }
+
+    def test_claim_response_counts_only_new_unread_messages_for_current_user(self):
+        result = claim_response(self.claim, self.user)
+
+        self.assertEqual(result["unreadMessageCount"], 1)
+        self.assertTrue(all("readBy" not in message for message in result["messages"]))
+        self.assertTrue(all("senderUsername" not in message for message in result["messages"]))
+
+    def test_opening_conversation_marks_only_incoming_new_messages_as_read(self):
+        db_context = MagicMock()
+        db_context.__enter__ = MagicMock(return_value=MagicMock())
+        db_context.__exit__ = MagicMock(return_value=False)
+        browser = TestClient(app, headers=HEADERS)
+
+        with patch("backend.app.session", return_value=self.user), \
+                patch("backend.app.database", return_value=db_context), \
+                patch("backend.app.get_claim", return_value=self.claim), \
+                patch("backend.app.save_claim") as save_claim:
+            response = browser.post(
+                "/api/client/claims/CLM-UNREAD/messages/read", json={}
+            )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["unreadMessageCount"], 0)
+        self.assertEqual(self.claim["messages"][0]["readBy"], ["owner"])
+        self.assertEqual(self.claim["messages"][1]["readBy"], [])
+        self.assertEqual(self.claim["messages"][2]["readBy"], ["owner"])
+        self.assertNotIn("readBy", self.claim["messages"][3])
+        save_claim.assert_called_once()
+
+
 class PortalTests(unittest.TestCase):
     def test_anonymous_portal_and_api(self):
         browser = TestClient(app, follow_redirects=False)

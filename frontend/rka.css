@@ -462,6 +462,30 @@ body:not(.login-page) .toast {
     width: 100%;
 }
 
+.message-follow-up {
+    position: relative;
+    display: inline-flex;
+}
+
+.message-unread-badge {
+    position: absolute;
+    top: -9px;
+    right: -8px;
+    display: grid;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    place-items: center;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: var(--red);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+}
+
 .chat-message--outgoing {
     justify-content: flex-end;
 }

@@ -92,6 +92,7 @@ async function refreshWorkspace() {
                 claim => claim.id === activeConversationId
             );
             claims = result.claims;
+            updateUnreadMessageIndicators();
             if (view !== 'Settings' && view !== 'Administration') {
                 render();
                 if ($('search')) $('search').value = query;
@@ -104,6 +105,9 @@ async function refreshWorkspace() {
                 const wasAtBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 24;
                 thread.innerHTML = conversationThread(updatedConversationClaim);
                 if (wasAtBottom) thread.scrollTop = thread.scrollHeight;
+                if (updatedConversationClaim.unreadMessageCount) {
+                    markConversationRead(activeConversationId);
+                }
             }
         }
     } catch (error) {
@@ -112,6 +116,29 @@ async function refreshWorkspace() {
         workspaceRefreshInProgress = false;
     }
     await refreshNotifications(false);
+}
+
+function updateUnreadMessageIndicators() {
+    document.querySelectorAll('[data-message-claim-id]').forEach(wrapper => {
+        const claim = claims.find(item => item.id === wrapper.dataset.messageClaimId);
+        const count = claim?.unreadMessageCount || 0;
+        const badge = wrapper.querySelector('.message-unread-badge');
+        if (!badge) return;
+        badge.textContent = count || '';
+        badge.hidden = !count;
+        badge.setAttribute('aria-label', `${count} unread messages`);
+    });
+}
+
+async function markConversationRead(id) {
+    try {
+        const updatedClaim = await api(`${claimPath(id)}/messages/read`, {});
+        claims = claims.map(claim => claim.id === updatedClaim.id ? updatedClaim : claim);
+        updateUnreadMessageIndicators();
+    } catch (error) {
+        console.error('Marking conversation messages as read failed:', error);
+        toast(error.message);
+    }
 }
 
 function renderNotificationList() {

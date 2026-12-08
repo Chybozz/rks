@@ -62,6 +62,7 @@ def add_message(messages, sender, text, recipient=None):
         "by": sender,
         "text": text,
         "sentAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "readBy": [],
     }
     if recipient is not None:
         message["recipient"] = recipient

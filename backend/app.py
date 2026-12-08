@@ -541,22 +541,63 @@ def message_visible_to_user(message, user):
     return participants == channel
 
 
+def message_received_by_user(message, claim, user):
+    if user is None or message.get("senderUsername") == user.username:
+        return False
+    if not message_visible_to_user(message, user):
+        return False
+
+    recipient_names = message.get("recipient")
+    if not isinstance(recipient_names, str):
+        return False
+    recipients = {
+        participant.strip()
+        for participant in recipient_names.split(" and ")
+        if participant.strip()
+    }
+    role_names = {
+        "broker": "Broker",
+        "client": "Client",
+        "insurer": "Insurer contact",
+    }
+    recipient_name = role_names.get(user.role)
+    if recipient_name not in recipients:
+        return False
+    if user.role == "broker":
+        assigned_broker = claim.get("_assignedBroker")
+        if assigned_broker != user.username and not (
+            assigned_broker is None and getattr(user, "is_super_admin", False)
+        ):
+            return False
+    return True
+
+
 def claim_response(claim, user=None):
     result = {key: value for key, value in claim.items() if not key.startswith("_")}
     result.pop("brokerClientActions", None)
     result["messages"] = []
+    unread_message_count = 0
     for original_message in claim.get("messages", []):
         if not message_visible_to_user(original_message, user):
             continue
         message = dict(original_message)
         sender_username = message.pop("senderUsername", None)
         editable = message.pop("editable", False)
+        read_by = message.pop("readBy", None)
         message.pop("canEdit", None)
         if user is not None:
+            if (
+                isinstance(read_by, list)
+                and user.username not in read_by
+                and message_received_by_user(original_message, claim, user)
+            ):
+                unread_message_count += 1
             message["canEdit"] = bool(
                 editable and message.get("id") and sender_username == user.username
             )
         result["messages"].append(message)
+    if user is not None:
+        result["unreadMessageCount"] = unread_message_count
     if "_assignedBroker" in claim:
         result["assignedBroker"] = claim["_assignedBroker"]
         result["assignedBrokerName"] = claim.get("_assignedBrokerName")
@@ -2019,6 +2060,27 @@ def delete_claim_message(claim_id: str, message_id: str, user=Depends(portal_use
         del messages[message_index]
         audit(claim, user.username, "Conversation message deleted")
         save_claim(db, claim)
+    return claim_response(claim, user)
+
+
+@app.post("/api/{portal}/claims/{claim_id}/messages/read")
+def mark_claim_messages_read(claim_id: str, user=Depends(portal_user)):
+    with database() as db:
+        claim = get_claim(db, claim_id, user, write=True, allow_unassigned=True)
+        updated = False
+        for message in claim.get("messages", []):
+            if (
+                not message_received_by_user(message, claim, user)
+            ):
+                continue
+            read_by = message.get("readBy")
+            if not isinstance(read_by, list):
+                continue
+            if user.username not in read_by:
+                read_by.append(user.username)
+                updated = True
+        if updated:
+            save_claim(db, claim)
     return claim_response(claim, user)
 
 

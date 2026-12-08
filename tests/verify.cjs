@@ -191,6 +191,14 @@ for (const file of ['rka.js', 'frontend.js']) {
     assert.ok(csvText.includes(`"'-1+1"`));
     assert.deepEqual(downloadedFiles, ['risk-analyst-broker-claims.csv']);
     vm.runInContext('claims = [claim]', context);
+    claim.unreadMessageCount = 2;
+    vm.runInContext("detail('CLM-TEST')", context);
+    assert.match(element('modal').innerHTML,
+        /class="message-unread-badge" aria-label="2 unread messages"\s*>2<\/span>/);
+    claim.unreadMessageCount = 0;
+    vm.runInContext("detail('CLM-TEST')", context);
+    assert.match(element('modal').innerHTML,
+        /class="message-unread-badge" aria-label="0 unread messages"\s+hidden><\/span>/);
     vm.runInContext(`claim.stage = 8; claim.amount = 8236760; claims = [claim]; render()`, context);
     assert.match(element('app').innerHTML, /₦8[.]24M/);
     assert.ok(element('app').innerHTML.includes('onclick="showSettledValue()"'));
@@ -253,6 +261,7 @@ for (const file of ['rka.js', 'frontend.js']) {
         /<h3>Claim overview<\/h3><p>Water damage<\/p>/);
     delete claim.review;
     vm.runInContext("conversation('CLM-TEST')", context);
+    assert.ok(calls.some(call => call.url.endsWith('/claims/CLM-TEST/messages/read')));
     assert.match(element('modal').innerHTML, /email is sent only when you attach a document/i);
     assert.match(element('modal').innerHTML, /option value="Client"/);
     assert.doesNotMatch(element('modal').innerHTML, /option value="Broker"/);
